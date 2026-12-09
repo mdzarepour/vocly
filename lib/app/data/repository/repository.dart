@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:isar_community/isar.dart';
 import 'package:vocly/app/core/enum/enums.dart';
 import 'package:vocly/app/core/error/vocly_error.dart';
@@ -48,8 +47,16 @@ abstract class WordRepository {
   });
 
   Future<void> deleteWords({required List<int> ids});
-  Future<Uint8List> exportWords();
-  Future<void> importWords({required String data});
+
+  Future<void> exportWordsToFile({
+    required String path,
+    void Function(int done, int total)? onProgress,
+  });
+
+  Future<void> importWordsFromFile({
+    required String path,
+    void Function(int done)? onProgress,
+  });
 }
 
 class Repository implements WordRepository, BookRepository {
@@ -58,7 +65,7 @@ class Repository implements WordRepository, BookRepository {
 
   Repository(this._bookProvider, this._wordProvider);
 
-  // -------------------------------------------------------------
+  // ---------------- Word Operations ----------------
 
   @override
   Future<void> addWord({required Word word}) async {
@@ -115,11 +122,11 @@ class Repository implements WordRepository, BookRepository {
   }
 
   @override
-  Stream<int> watchBooksCount() {
+  Stream<int> watchWordsCount() {
     try {
-      return _bookProvider.watchBooksCount();
+      return _wordProvider.watchWordsCount();
     } on IsarError catch (error) {
-      throw AppError(errorMessage: error.message);
+      throw AppError(errorMessage: error.message, cause: error);
     }
   }
 
@@ -162,31 +169,42 @@ class Repository implements WordRepository, BookRepository {
   @override
   Future<void> deleteWords({required List<int> ids}) async {
     try {
-      await _wordProvider.deleteWords(ids: ids);
+      const int batchSize = 10000;
+      for (int i = 0; i < ids.length; i += batchSize) {
+        final end = (i + batchSize < ids.length) ? i + batchSize : ids.length;
+        await _wordProvider.deleteWords(ids: ids.sublist(i, end));
+        await Future.delayed(Duration.zero);
+      }
     } on IsarError catch (error) {
       throw AppError(errorMessage: error.message, cause: error);
+    }
+  }
+
+  // ---------------- Backup ----------------
+
+  @override
+  Future<void> exportWordsToFile({
+    required String path,
+    void Function(int done, int total)? onProgress,
+  }) async {
+    try {
+      await _wordProvider.exportToFile(path: path, onProgress: onProgress);
+    } catch (e) {
+      throw AppError(errorMessage: 'Export failed: $e', cause: e);
     }
   }
 
   @override
-  Future<Uint8List> exportWords() async {
+  Future<void> importWordsFromFile({
+    required String path,
+    void Function(int done)? onProgress,
+  }) async {
     try {
-      return await _wordProvider.exportWords();
-    } on IsarError catch (error) {
-      throw AppError(errorMessage: error.message, cause: error);
+      await _wordProvider.importFromFile(path: path, onProgress: onProgress);
+    } catch (e) {
+      throw AppError(errorMessage: 'Import failed: $e', cause: e);
     }
   }
-
-  @override
-  Future<void> importWords({required String data}) async {
-    try {
-      await _wordProvider.importWords(data: data);
-    } on IsarError catch (error) {
-      throw AppError(errorMessage: error.message, cause: error);
-    }
-  }
-
-  // -------------------------------------------------------------
 
   @override
   Future<void> addBook({required Book book, required List<int> ids}) async {
@@ -229,7 +247,7 @@ class Repository implements WordRepository, BookRepository {
   @override
   Future<void> deleteBooks({required List<int> ids}) async {
     try {
-      return await _bookProvider.deleteBooks(ids: ids);
+      await _bookProvider.deleteBooks(ids: ids);
     } on IsarError catch (error) {
       throw AppError(errorMessage: error.message, cause: error);
     }
@@ -266,11 +284,11 @@ class Repository implements WordRepository, BookRepository {
   }
 
   @override
-  Stream<int> watchWordsCount() {
+  Stream<int> watchBooksCount() {
     try {
-      return _wordProvider.watchWordsCount();
+      return _bookProvider.watchBooksCount();
     } on IsarError catch (error) {
-      throw AppError(errorMessage: error.message);
+      throw AppError(errorMessage: error.message, cause: error);
     }
   }
 

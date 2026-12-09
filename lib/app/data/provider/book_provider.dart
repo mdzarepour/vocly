@@ -50,7 +50,7 @@ class BookProvider {
   }
 
   Stream<int> watchBooksCount() {
-    return isar.words
+    return isar.books
         .where()
         .watch(fireImmediately: true)
         .map((list) => list.length);

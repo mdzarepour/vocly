@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 import 'package:fpdart/fpdart.dart';
 import 'package:get/route_manager.dart';
 import 'package:get/state_manager.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:vocly/app/core/enum/enums.dart';
 import 'package:vocly/app/core/error/vocly_error.dart';
 import 'package:vocly/app/core/router/pages.dart';
@@ -38,16 +38,29 @@ class HomeController extends GetxController {
 
   Future<Either<String, String>> exportWords() async {
     _loading.value = BackupLoading.exportLoading;
+    File? tempFile;
     try {
-      final Uint8List bytes = await _wordRepository.exportWords();
-      final result = await _platformService.saveBackupFile(bytes: bytes);
+      final dir = await getTemporaryDirectory();
+      tempFile = File('${dir.path}/vocly_backup.json');
+      if (await tempFile.exists()) await tempFile.delete();
+      await _wordRepository.exportWordsToFile(path: tempFile.path);
+      final result = await _platformService.saveBackupFromPath(
+        path: tempFile.path,
+      );
       if (result == null) {
         return left("Faild! please try again");
       }
       return right("Backup saved Successfully");
     } on AppError catch (e) {
       return left(e.errorMessage);
+    } catch (e) {
+      return left("Faild! $e");
     } finally {
+      try {
+        if (tempFile != null && await tempFile.exists()) {
+          await tempFile.delete();
+        }
+      } catch (_) {}
       _loading.value = BackupLoading.none;
     }
   }
@@ -55,15 +68,18 @@ class HomeController extends GetxController {
   Future<Either<String, String>> importWords() async {
     _loading.value = BackupLoading.importLoading;
     try {
-      final bytes = await _platformService.getBackupFile();
-      if (bytes != null) {
-        await _wordRepository.importWords(data: utf8.decode(bytes));
-        return right("File imported successfully");
+      final path = await _platformService.pickBackupFilePath();
+      if (path == null) {
+        return left("Fail to import!");
       }
-      return left("Fail to import!");
+      await _wordRepository.importWordsFromFile(path: path);
+      return right("File imported successfully");
     } on AppError catch (e) {
       return left(e.errorMessage);
+    } catch (e) {
+      return left("Fail to import! $e");
     } finally {
+      await _platformService.clearImportTemp();
       _loading.value = BackupLoading.none;
     }
   }
