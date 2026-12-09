@@ -4,6 +4,34 @@ Vocly is a Flutter app for creating favorite vocabulary decks and start to learn
 
 **Project Status:** Under development
 
+## Screenshots
+
+<p align="left">
+<img src="https://github.com/user-attachments/assets/19506fb8-010e-46ab-a80b-3916da0a5085" width="160" alt="" />
+<img src="https://github.com/user-attachments/assets/1e4df009-5a08-4429-93cb-294e6a0d58ec" width="160" alt="" />
+<img src="https://github.com/user-attachments/assets/134fea83-f61c-4a69-8910-102ed4814c16" width="160" alt="" />
+<img src="" width="160" alt="" />
+</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 ## What I Learned
 
 - **Large Data Handling:** Isolates, Batch Processing, Stream Processing, and Pagination.
@@ -57,18 +85,7 @@ lib/
         ├── state/
         ├── theme/
         └── widget/
-
-docs/
-└── screenshots/
-
-test/
 ```
-
-## Screenshots
-
-
-
-
 
 ## Getting Started
 
