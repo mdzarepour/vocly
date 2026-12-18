@@ -2,23 +2,20 @@ import 'package:isar_community/isar.dart';
 import 'package:vocly/app/core/enum/enums.dart';
 import 'package:vocly/app/data/model/filter.dart';
 import 'package:vocly/app/data/model/word.dart';
-import 'package:vocly/app/data/provider/word_helper.dart';
 
 class WordProvider {
+  static const int maximumWordCount = 100000;
+
   final Isar _isar;
 
   WordProvider({required Isar isar}) : _isar = isar;
 
-  Future<void> addWord({required Word word}) async {
-    await _isar.writeTxn(() async {
-      await _isar.words.put(word);
-    });
+  Future<bool> addWord({required Word word}) {
+    return _putWords([word]);
   }
 
-  Future<void> updateWord({required Word word}) async {
-    await _isar.writeTxn(() async {
-      await _isar.words.put(word);
-    });
+  Future<bool> updateWord({required Word word}) {
+    return _putWords([word]);
   }
 
   Future<bool> isWordExist({required String name}) async {
@@ -126,25 +123,46 @@ class WordProvider {
     return await sorted.offset(offset).limit(limit).findAll();
   }
 
-  Future<void> exportToFile({
-    required String path,
-    void Function(int done, int total)? onProgress,
-  }) {
-    return exportWordsInBackground(
-      isar: _isar,
-      path: path,
-      onProgress: onProgress,
-    );
+  Future<int> countWords() {
+    return _isar.words.count();
   }
 
-  Future<void> importFromFile({
-    required String path,
-    void Function(int done)? onProgress,
-  }) {
-    return importWordsInBackground(
-      isar: _isar,
-      path: path,
-      onProgress: onProgress,
-    );
+  Future<List<Word>> getWordsAfterId({required int id, required int limit}) {
+    return _isar.words.where().idGreaterThan(id).limit(limit).findAll();
+  }
+
+  Future<bool> addWords({required List<Word> words}) {
+    return _putWords(words);
+  }
+
+  Future<bool> _putWords(List<Word> words) async {
+    if (words.isEmpty) {
+      return true;
+    }
+    return _isar.writeTxn(() async {
+      final explicitIds = words
+          .map((word) => word.id)
+          .where((id) => id != Isar.autoIncrement)
+          .toSet();
+      final existingIds = (await _isar.words.getAll(
+        explicitIds.toList(),
+      )).whereType<Word>().map((word) => word.id).toSet();
+      final autoIncrementCount = words
+          .where((word) => word.id == Isar.autoIncrement)
+          .length;
+      final newExplicitIds = words
+          .map((word) => word.id)
+          .where((id) => id != Isar.autoIncrement && !existingIds.contains(id))
+          .toSet();
+
+      final newWordCount = autoIncrementCount + newExplicitIds.length;
+      final currentCount = await _isar.words.count();
+
+      if (currentCount + newWordCount > maximumWordCount) {
+        return false;
+      }
+      await _isar.words.putAll(words);
+      return true;
+    });
   }
 }

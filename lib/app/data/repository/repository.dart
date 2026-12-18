@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:isar_community/isar.dart';
 import 'package:vocly/app/core/enum/enums.dart';
 import 'package:vocly/app/core/error/vocly_error.dart';
@@ -60,17 +63,24 @@ abstract class WordRepository {
 }
 
 class Repository implements WordRepository, BookRepository {
+  static const int _backupBatchSize = 10000;
+
   final WordProvider _wordProvider;
   final BookProvider _bookProvider;
 
   Repository(this._bookProvider, this._wordProvider);
 
-  // ---------------- Word Operations ----------------
+  // ---------------- Word Operations ------------------------------------------
+  static const String _wordLimitMessage =
+      'Word limit is 100,000 words. Remove existing words before adding more.';
 
   @override
   Future<void> addWord({required Word word}) async {
     try {
-      await _wordProvider.addWord(word: word);
+      final added = await _wordProvider.addWord(word: word);
+      if (!added) {
+        throw const AppError(errorMessage: _wordLimitMessage);
+      }
     } on IsarError catch (error) {
       throw AppError(errorMessage: error.message, cause: error);
     }
@@ -79,7 +89,10 @@ class Repository implements WordRepository, BookRepository {
   @override
   Future<void> updateWord({required Word word}) async {
     try {
-      await _wordProvider.updateWord(word: word);
+      final updated = await _wordProvider.updateWord(word: word);
+      if (!updated) {
+        throw const AppError(errorMessage: _wordLimitMessage);
+      }
     } on IsarError catch (error) {
       throw AppError(errorMessage: error.message, cause: error);
     }
@@ -180,7 +193,7 @@ class Repository implements WordRepository, BookRepository {
     }
   }
 
-  // ---------------- Backup ----------------
+  // ---------------- Backup ---------------------------------------------------
 
   @override
   Future<void> exportWordsToFile({
@@ -188,7 +201,36 @@ class Repository implements WordRepository, BookRepository {
     void Function(int done, int total)? onProgress,
   }) async {
     try {
-      await _wordProvider.exportToFile(path: path, onProgress: onProgress);
+      final total = await _wordProvider.countWords();
+      final fileWriter = File(path).openWrite(encoding: utf8);
+      try {
+        int exportedCount = 0;
+        int lastId = Isar.minId;
+        bool isFirstWord = true;
+        fileWriter.write('[\n');
+
+        while (true) {
+          final words = await _wordProvider.getWordsAfterId(
+            id: lastId,
+            limit: _backupBatchSize,
+          );
+          if (words.isEmpty) {
+            break;
+          }
+          for (final word in words) {
+            if (!isFirstWord) fileWriter.write(',\n');
+            fileWriter.write(jsonEncode(word.toMap()));
+            isFirstWord = false;
+          }
+          lastId = words.last.id;
+          exportedCount += words.length;
+          onProgress?.call(exportedCount, total);
+        }
+        fileWriter.write('\n]');
+        await fileWriter.flush();
+      } finally {
+        await fileWriter.close();
+      }
     } catch (e) {
       throw AppError(errorMessage: 'Export failed: $e', cause: e);
     }
@@ -200,7 +242,39 @@ class Repository implements WordRepository, BookRepository {
     void Function(int done)? onProgress,
   }) async {
     try {
-      await _wordProvider.importFromFile(path: path, onProgress: onProgress);
+      final List<Word> words = [];
+      final fileStream = File(
+        path,
+      ).openRead().transform(utf8.decoder).transform(const LineSplitter());
+      await for (final line in fileStream) {
+        var jsonText = line.trim();
+        if (jsonText.startsWith('[')) {
+          jsonText = jsonText.substring(1).trim();
+        }
+        if (jsonText.endsWith(',')) {
+          jsonText = jsonText.substring(0, jsonText.length - 1).trim();
+        }
+        if (jsonText.endsWith(']')) {
+          jsonText = jsonText.substring(0, jsonText.length - 1).trim();
+        }
+        if (jsonText.isEmpty) {
+          continue;
+        }
+        final jsonMap = jsonDecode(jsonText) as Map<String, dynamic>;
+        words.add(Word.fromMap(map: jsonMap));
+        if (words.length > WordProvider.maximumWordCount) {
+          throw const FormatException(
+            'Backup contains more than 100,000 words.',
+          );
+        }
+      }
+      final imported = await _wordProvider.addWords(words: words);
+      if (!imported) {
+        throw const AppError(errorMessage: _wordLimitMessage);
+      }
+      onProgress?.call(words.length);
+    } on AppError {
+      rethrow;
     } catch (e) {
       throw AppError(errorMessage: 'Import failed: $e', cause: e);
     }
