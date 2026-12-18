@@ -79,57 +79,65 @@ class HomePage extends GetView<HomeController> {
         const SizedBox(height: 25),
         const Text(" Backup your data", style: VoclyTypography.titleMedium),
         const SizedBox(height: 15),
-        _HomeButton(
-          title: "Export your vocabulary",
-          data: "Backup your words as a pdf file",
-          icon: Obx(() {
-            final isLoadin = controller.loading == BackupLoading.exportLoading;
-            return isLoadin
+        Obx(() {
+          final isLoading = controller.loading != BackupLoading.none;
+          final isExporting =
+              controller.loading == BackupLoading.exportLoading;
+          return _HomeButton(
+            title: "Export your vocabulary",
+            data: "Backup your words as a pdf file",
+            icon: isExporting
                 ? const SizedBox(
                     height: 20,
                     width: 20,
                     child: CircularProgressIndicator(),
                   )
-                : const Icon(Icons.folder_outlined);
-          }),
-          onTap: () async {
-            final either = await controller.exportWords();
-            either.fold(
-              (success) {
-                Get.showSnackbar(VoclySnackbar(message: success));
-              },
-              (error) {
-                Get.showSnackbar(VoclySnackbar(message: error));
-              },
-            );
-          },
-        ),
+                : const Icon(Icons.folder_outlined),
+            onTap: isLoading
+                ? null
+                : () async {
+                    final either = await controller.exportWords();
+                    either.fold(
+                      (success) {
+                        Get.showSnackbar(VoclySnackbar(message: success));
+                      },
+                      (error) {
+                        Get.showSnackbar(VoclySnackbar(message: error));
+                      },
+                    );
+                  },
+          );
+        }),
         const SizedBox(height: 10),
-        _HomeButton(
-          title: "Import your vocabulary",
-          data: "Import you backup vocabulary",
-          icon: Obx(() {
-            final isLoadin = controller.loading == BackupLoading.importLoading;
-            return isLoadin
+        Obx(() {
+          final isLoading = controller.loading != BackupLoading.none;
+          final isImporting =
+              controller.loading == BackupLoading.importLoading;
+          return _HomeButton(
+            title: "Import your vocabulary",
+            data: "Import you backup vocabulary",
+            icon: isImporting
                 ? const SizedBox(
                     height: 20,
                     width: 20,
                     child: CircularProgressIndicator(),
                   )
-                : const Icon(Icons.import_export_outlined);
-          }),
-          onTap: () async {
-            final either = await controller.importWords();
-            either.fold(
-              (success) {
-                Get.showSnackbar(VoclySnackbar(message: success));
-              },
-              (error) {
-                Get.showSnackbar(VoclySnackbar(message: error));
-              },
-            );
-          },
-        ),
+                : const Icon(Icons.import_export_outlined),
+            onTap: isLoading
+                ? null
+                : () async {
+                    final either = await controller.importWords();
+                    either.fold(
+                      (success) {
+                        Get.showSnackbar(VoclySnackbar(message: success));
+                      },
+                      (error) {
+                        Get.showSnackbar(VoclySnackbar(message: error));
+                      },
+                    );
+                  },
+          );
+        }),
       ],
     );
   }

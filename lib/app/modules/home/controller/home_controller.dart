@@ -37,6 +37,9 @@ class HomeController extends GetxController {
   late final StreamSubscription _wordSubscription;
 
   Future<Either<String, String>> exportWords() async {
+    if (_loading.value != BackupLoading.none) {
+      return left("A backup operation is already in progress");
+    }
     _loading.value = BackupLoading.exportLoading;
     File? tempFile;
     try {
@@ -66,6 +69,9 @@ class HomeController extends GetxController {
   }
 
   Future<Either<String, String>> importWords() async {
+    if (_loading.value != BackupLoading.none) {
+      return left("A backup operation is already in progress");
+    }
     _loading.value = BackupLoading.importLoading;
     try {
       final path = await _platformService.pickBackupFilePath();
@@ -79,8 +85,11 @@ class HomeController extends GetxController {
     } catch (e) {
       return left("Fail to import! $e");
     } finally {
-      await _platformService.clearImportTemp();
-      _loading.value = BackupLoading.none;
+      try {
+        await _platformService.clearImportTemp();
+      } finally {
+        _loading.value = BackupLoading.none;
+      }
     }
   }
 
