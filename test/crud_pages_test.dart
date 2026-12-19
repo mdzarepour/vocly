@@ -2,24 +2,31 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:vocly/app/core/enum/enums.dart';
-import 'package:vocly/app/core/service/dialog_service.dart';
 import 'package:vocly/app/data/model/book.dart';
 import 'package:vocly/app/data/model/word.dart';
-import 'package:vocly/app/data/repository/repository.dart';
 import 'package:vocly/app/modules/home/controller/book_crud_controller.dart';
 import 'package:vocly/app/modules/home/controller/word_crud_controller.dart';
 import 'package:vocly/app/modules/home/view/book_crud_page.dart';
 import 'package:vocly/app/modules/home/view/word_crud_page.dart';
+import 'mocktail_mocks.dart';
+import 'package:mocktail/mocktail.dart';
 
 void main() {
+  setUpAll(registerMocktailFallbacks);
   group('Word CRUD', () {
     test('controller adds a word through the repository', () async {
-      final repository = _FakeWordRepository();
+      final repository = MockWordRepository();
+      when(
+        () => repository.isWordExist(name: any(named: 'name')),
+      ).thenAnswer((_) async => false);
+      when(
+        () => repository.addWord(word: any(named: 'word')),
+      ).thenAnswer((_) async {});
       final controller = WordCrudController(
         null,
         CrudScreenType.add,
         repository,
-        _FakeDialogService(),
+        MockDialogService(),
       );
       controller.onInit();
       addTearDown(controller.onClose);
@@ -33,20 +40,24 @@ void main() {
         (error) => fail(error),
         (success) => expect(success, 'Hello added'),
       );
-      expect(repository.addedWord?.name, 'hello');
-      expect(repository.addCalls, 1);
+      final capturedWord =
+          verify(
+                () => repository.addWord(word: captureAny(named: 'word')),
+              ).captured.single
+              as Word;
+      expect(capturedWord.name, 'hello');
     });
 
     testWidgets(
       'page shows required validation and does not add an empty word',
       (tester) async {
-        final repository = _FakeWordRepository();
+        final repository = MockWordRepository();
         Get.put(
           WordCrudController(
             null,
             CrudScreenType.add,
             repository,
-            _FakeDialogService(),
+            MockDialogService(),
           ),
         );
         addTearDown(Get.reset);
@@ -68,19 +79,28 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         expect(validationMessage, findsOneWidget);
-        expect(repository.addCalls, 0);
+        verifyNever(() => repository.addWord(word: any(named: 'word')));
       },
     );
   });
 
   group('Book CRUD', () {
     test('controller adds a book through the repository', () async {
-      final repository = _FakeBookRepository();
+      final repository = MockBookRepository();
+      when(
+        () => repository.isBookExist(name: any(named: 'name')),
+      ).thenAnswer((_) async => false);
+      when(
+        () => repository.addBook(
+          book: any(named: 'book'),
+          ids: any(named: 'ids'),
+        ),
+      ).thenAnswer((_) async {});
       final controller = BookCrudController(
         null,
         CrudScreenType.add,
         repository,
-        _FakeDialogService(),
+        MockDialogService(),
       );
       controller.onInit();
       addTearDown(controller.onClose);
@@ -94,20 +114,27 @@ void main() {
         (error) => fail(error),
         (success) => expect(success, 'Favorites added'),
       );
-      expect(repository.addedBook?.name, 'favorites');
-      expect(repository.addCalls, 1);
+      final capturedBook =
+          verify(
+                () => repository.addBook(
+                  book: captureAny(named: 'book'),
+                  ids: captureAny(named: 'ids'),
+                ),
+              ).captured.first
+              as Book;
+      expect(capturedBook.name, 'favorites');
     });
 
     testWidgets(
       'page shows required validation and does not add an empty book',
       (tester) async {
-        final repository = _FakeBookRepository();
+        final repository = MockBookRepository();
         Get.put(
           BookCrudController(
             null,
             CrudScreenType.add,
             repository,
-            _FakeDialogService(),
+            MockDialogService(),
           ),
         );
         addTearDown(Get.reset);
@@ -129,51 +156,13 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         expect(validationMessage, findsOneWidget);
-        expect(repository.addCalls, 0);
+        verifyNever(
+          () => repository.addBook(
+            book: any(named: 'book'),
+            ids: any(named: 'ids'),
+          ),
+        );
       },
     );
   });
-}
-
-class _FakeDialogService extends DialogService {
-  @override
-  Future<bool> showDialog({
-    required String title,
-    required String content,
-    required String confirmTitle,
-  }) async => true;
-}
-
-class _FakeWordRepository implements WordRepository {
-  int addCalls = 0;
-  Word? addedWord;
-
-  @override
-  Future<bool> isWordExist({required String name}) async => false;
-
-  @override
-  Future<void> addWord({required Word word}) async {
-    addCalls++;
-    addedWord = word;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
-class _FakeBookRepository implements BookRepository {
-  int addCalls = 0;
-  Book? addedBook;
-
-  @override
-  Future<bool> isBookExist({required String name}) async => false;
-
-  @override
-  Future<void> addBook({required Book book, required List<int> ids}) async {
-    addCalls++;
-    addedBook = book;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

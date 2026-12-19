@@ -3,18 +3,19 @@ import 'package:get/get.dart';
 import 'package:vocly/app/core/enum/enums.dart';
 import 'package:vocly/app/core/service/dialog_service.dart';
 import 'package:vocly/app/data/model/book.dart';
-import 'package:vocly/app/data/model/filter.dart';
 import 'package:vocly/app/data/model/word.dart';
-import 'package:vocly/app/data/repository/repository.dart';
 import 'package:vocly/app/modules/home/controller/book_manage_controller.dart';
 import 'package:vocly/app/modules/home/controller/word_manage_controller.dart';
 import 'package:vocly/app/modules/home/view/book_manage_page.dart';
 import 'package:vocly/app/modules/home/view/word_manage_page.dart';
+import 'package:mocktail/mocktail.dart';
+import 'mocktail_mocks.dart';
 
 void main() {
+  setUpAll(registerMocktailFallbacks);
   group('Word manage', () {
     test('controller loads words and tracks selection', () async {
-      final repository = _FakeWordRepository([_word(1, 'hello')]);
+      final repository = _wordRepository();
       final controller = WordManageController(
         WordManagerScreenType.selectWords,
         repository,
@@ -31,7 +32,7 @@ void main() {
     });
 
     testWidgets('page renders loaded word and selection state', (tester) async {
-      final repository = _FakeWordRepository([_word(1, 'hello')]);
+      final repository = _wordRepository();
       final controller = Get.put(
         WordManageController(
           WordManagerScreenType.selectWords,
@@ -54,7 +55,7 @@ void main() {
 
   group('Book manage', () {
     test('controller loads books and tracks selection', () async {
-      final repository = _FakeBookRepository([_book(2, 'favorites')]);
+      final repository = _bookRepository();
       final controller = BookManageController(repository, DialogService());
       controller.onInit();
       addTearDown(controller.onClose);
@@ -67,7 +68,7 @@ void main() {
     });
 
     testWidgets('page renders loaded book and selection state', (tester) async {
-      final repository = _FakeBookRepository([_book(2, 'favorites')]);
+      final repository = _bookRepository();
       final controller = Get.put(
         BookManageController(repository, DialogService()),
       );
@@ -106,38 +107,32 @@ Book _book(int id, String name) => Book(
   level: BookLevel.easy,
 )..id = id;
 
-class _FakeWordRepository implements WordRepository {
-  final List<Word> words;
-  _FakeWordRepository(this.words);
-
-  @override
-  Stream<void> watchWords() => const Stream<void>.empty();
-
-  @override
-  Future<List<Word>> getWordsPage({
-    required int offset,
-    required int limit,
-    required Filter filter,
-    required SortType sort,
-  }) async => words.skip(offset).take(limit).toList();
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+MockWordRepository _wordRepository() {
+  final repository = MockWordRepository();
+  when(
+    () => repository.watchWords(),
+  ).thenAnswer((_) => const Stream<void>.empty());
+  when(
+    () => repository.getWordsPage(
+      offset: any(named: 'offset'),
+      limit: any(named: 'limit'),
+      filter: any(named: 'filter'),
+      sort: any(named: 'sort'),
+    ),
+  ).thenAnswer((_) async => [_word(1, 'hello')]);
+  return repository;
 }
 
-class _FakeBookRepository implements BookRepository {
-  final List<Book> books;
-  _FakeBookRepository(this.books);
-
-  @override
-  Stream<void> watchBooks() => const Stream<void>.empty();
-
-  @override
-  Future<List<Book>> getBooksPage({
-    required int offset,
-    required int limit,
-  }) async => books.skip(offset).take(limit).toList();
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+MockBookRepository _bookRepository() {
+  final repository = MockBookRepository();
+  when(
+    () => repository.watchBooks(),
+  ).thenAnswer((_) => const Stream<void>.empty());
+  when(
+    () => repository.getBooksPage(
+      offset: any(named: 'offset'),
+      limit: any(named: 'limit'),
+    ),
+  ).thenAnswer((_) async => [_book(2, 'favorites')]);
+  return repository;
 }
