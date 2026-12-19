@@ -2,16 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vocly/app/core/enum/enums.dart';
+import 'package:vocly/app/core/service/dialog_service.dart';
+import 'package:vocly/app/core/service/speech_service.dart';
+import 'package:isar_community/isar.dart';
 import 'package:vocly/app/data/model/book.dart';
 import 'package:vocly/app/data/model/word.dart';
+import 'package:vocly/app/data/repository/repository.dart';
 import 'package:vocly/app/modules/home/controller/book_details_controller.dart';
 import 'package:vocly/app/modules/home/controller/word_details_controller.dart';
 import 'package:vocly/app/modules/home/view/book_details_page.dart';
 import 'package:vocly/app/modules/home/view/word_details_page.dart';
-import 'mocktail_mocks.dart';
 
 void main() {
-  setUpAll(registerMocktailFallbacks);
   group('Word details', () {
     test('controller loads the requested word', () async {
       final repository = _wordRepository(_word(7, 'hello'));
@@ -134,3 +136,16 @@ MockBookRepository _bookRepository(Book book) {
   ).thenAnswer((_) async => [_word(7, 'hello')]);
   return repository;
 }
+
+class MockWordRepository extends Mock implements WordRepository {}
+
+class MockBookRepository extends Mock implements BookRepository {}
+
+class MockDialogService extends Mock implements DialogService {}
+
+class MockSpeechService extends Mock implements SpeechService {}
+
+class MockBook extends Mock implements Book {}
+
+// ignore: subtype_of_sealed_class
+class MockBookWords extends Mock implements IsarLinks<Word> {}

@@ -3,16 +3,20 @@ import 'package:get/get.dart';
 import 'package:vocly/app/core/enum/enums.dart';
 import 'package:vocly/app/core/service/dialog_service.dart';
 import 'package:vocly/app/data/model/book.dart';
+import 'package:vocly/app/data/model/filter.dart';
 import 'package:vocly/app/data/model/word.dart';
+import 'package:vocly/app/data/repository/repository.dart';
 import 'package:vocly/app/modules/home/controller/book_manage_controller.dart';
 import 'package:vocly/app/modules/home/controller/word_manage_controller.dart';
 import 'package:vocly/app/modules/home/view/book_manage_page.dart';
 import 'package:vocly/app/modules/home/view/word_manage_page.dart';
 import 'package:mocktail/mocktail.dart';
-import 'mocktail_mocks.dart';
 
 void main() {
-  setUpAll(registerMocktailFallbacks);
+  setUpAll(() {
+    registerFallbackValue(_FakeFilter());
+    registerFallbackValue(SortType.sortAtoZ);
+  });
   group('Word manage', () {
     test('controller loads words and tracks selection', () async {
       final repository = _wordRepository();
@@ -136,3 +140,9 @@ MockBookRepository _bookRepository() {
   ).thenAnswer((_) async => [_book(2, 'favorites')]);
   return repository;
 }
+
+class MockWordRepository extends Mock implements WordRepository {}
+
+class MockBookRepository extends Mock implements BookRepository {}
+
+class _FakeFilter extends Fake implements Filter {}

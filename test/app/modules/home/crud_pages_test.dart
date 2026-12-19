@@ -2,17 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:vocly/app/core/enum/enums.dart';
+import 'package:vocly/app/core/service/dialog_service.dart';
 import 'package:vocly/app/data/model/book.dart';
 import 'package:vocly/app/data/model/word.dart';
+import 'package:vocly/app/data/repository/repository.dart';
 import 'package:vocly/app/modules/home/controller/book_crud_controller.dart';
 import 'package:vocly/app/modules/home/controller/word_crud_controller.dart';
 import 'package:vocly/app/modules/home/view/book_crud_page.dart';
 import 'package:vocly/app/modules/home/view/word_crud_page.dart';
-import 'mocktail_mocks.dart';
 import 'package:mocktail/mocktail.dart';
 
 void main() {
-  setUpAll(registerMocktailFallbacks);
+  setUpAll(() {
+    registerFallbackValue(_FakeWord());
+    registerFallbackValue(_FakeBook());
+  });
   group('Word CRUD', () {
     test('controller adds a word through the repository', () async {
       final repository = MockWordRepository();
@@ -166,3 +170,13 @@ void main() {
     );
   });
 }
+
+class MockWordRepository extends Mock implements WordRepository {}
+
+class MockBookRepository extends Mock implements BookRepository {}
+
+class MockDialogService extends Mock implements DialogService {}
+
+class _FakeWord extends Fake implements Word {}
+
+class _FakeBook extends Fake implements Book {}
