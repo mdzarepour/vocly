@@ -5,6 +5,8 @@ import 'package:vocly/app/modules/home/view/home_page.dart';
 import 'package:vocly/app/modules/practice/practice_page.dart';
 import 'package:vocly/app/shared/constant/vocly_color.dart';
 import 'package:vocly/app/shared/shell/shell_controller.dart';
+import 'package:vocly/app/shared/theme/vocly_typography.dart';
+import 'package:vocly/app/shared/widget/vocly_card.dart';
 
 class ShellPage extends GetView<ShellController> {
   const ShellPage({super.key});
@@ -14,10 +16,13 @@ class ShellPage extends GetView<ShellController> {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
-        if (didPop) return;
+        if (didPop) {
+          return;
+        }
         controller.onBackPressed();
       },
       child: Scaffold(
+        drawer: const _DrawerMenu(),
         body: SafeArea(
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 20),
@@ -73,5 +78,97 @@ class _BottomNavigation extends GetView<ShellController> {
         ),
       );
     });
+  }
+}
+
+class _DrawerMenu extends GetView<ShellController> {
+  const _DrawerMenu();
+
+  @override
+  Widget build(BuildContext context) {
+    return Drawer(
+      backgroundColor: UiColor.backgroundColor,
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Vocly', style: VoclyTypography.displayLarge),
+              const SizedBox(height: 20),
+              const Divider(color: UiColor.backgroundColor2),
+              const SizedBox(height: 15),
+              Obx(
+                () => _DrawerItem(
+                  title: 'Settings',
+                  icon: Icons.settings_outlined,
+                  selected: controller.selectedDrawerIndex == 0,
+                  onTap: () => controller.selectDrawerItem(index: 0),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Obx(
+                () => _DrawerItem(
+                  title: 'Contact support',
+                  icon: Icons.headphones_outlined,
+                  selected: controller.selectedDrawerIndex == 1,
+                  onTap: () => controller.selectDrawerItem(index: 1),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Obx(
+                () => _DrawerItem(
+                  title: 'See on github',
+                  icon: Icons.source_outlined,
+                  selected: controller.selectedDrawerIndex == 2,
+                  onTap: () => controller.selectDrawerItem(index: 2),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DrawerItem extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _DrawerItem({
+    required this.title,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? UiColor.blueHighLightColor : UiColor.thirdColor;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(15),
+        onTap: onTap,
+        child: VoclyCard(
+          height: 55,
+          borderColor: selected ? UiColor.blueHighLightColor : null,
+          child: Row(
+            children: [
+              Icon(icon, color: color),
+              const SizedBox(width: 15),
+              Text(
+                title,
+                style: VoclyTypography.titleMedium.copyWith(color: color),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

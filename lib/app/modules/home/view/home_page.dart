@@ -81,8 +81,7 @@ class HomePage extends GetView<HomeController> {
         const SizedBox(height: 15),
         Obx(() {
           final isLoading = controller.loading != BackupLoading.none;
-          final isExporting =
-              controller.loading == BackupLoading.exportLoading;
+          final isExporting = controller.loading == BackupLoading.exportLoading;
           return _HomeButton(
             title: "Export your vocabulary",
             data: "Backup your words as a pdf file",
@@ -111,8 +110,7 @@ class HomePage extends GetView<HomeController> {
         const SizedBox(height: 10),
         Obx(() {
           final isLoading = controller.loading != BackupLoading.none;
-          final isImporting =
-              controller.loading == BackupLoading.importLoading;
+          final isImporting = controller.loading == BackupLoading.importLoading;
           return _HomeButton(
             title: "Import your vocabulary",
             data: "Import you backup vocabulary",
@@ -143,37 +141,39 @@ class HomePage extends GetView<HomeController> {
   }
 
   Widget _searchWidget() {
-    return InkWell(
-      onTap: controller.toSearchPage,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        decoration: BoxDecoration(
-          color: UiColor.forthColor,
-          border: Border.all(color: UiColor.blueHighLightColor),
-          borderRadius: const BorderRadius.all(Radius.circular(50)),
-        ),
-        child: Row(
-          children: [
-            InkWell(
-              onTap: () {},
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: UiColor.forthColor,
+        border: Border.all(color: UiColor.blueHighLightColor),
+        borderRadius: const BorderRadius.all(Radius.circular(50)),
+      ),
+      child: Row(
+        children: [
+          Builder(
+            builder: (context) => IconButton(
+              onPressed: () => Scaffold.of(context).openDrawer(),
+              icon: const Icon(Icons.menu),
+            ),
+          ),
+          Expanded(
+            child: InkWell(
+              onTap: controller.toSearchPage,
               child: const SizedBox(
                 height: 50,
-                width: 40,
-                child: Icon(Icons.menu),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Search', style: VoclyTypography.titleMedium),
+                ),
               ),
             ),
-            const Text(style: VoclyTypography.titleMedium, "Search"),
-            const Spacer(),
-            InkWell(
-              onTap: () {},
-              child: const SizedBox(
-                height: 50,
-                width: 40,
-                child: Icon(Icons.search),
-              ),
-            ),
-          ],
-        ),
+          ),
+          InkWell(
+            onTap: controller.toSearchPage,
+            child: const Icon(Icons.search),
+          ),
+          const SizedBox(width: 10),
+        ],
       ),
     );
   }

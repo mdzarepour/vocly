@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vocly/app/core/enum/enums.dart';
+import 'package:vocly/app/core/router/vocly_router.dart';
 import 'package:vocly/app/core/service/luncher_service.dart';
 import 'package:vocly/app/core/service/platform_service.dart';
 import 'package:vocly/app/data/model/word.dart';
@@ -13,6 +14,35 @@ import 'package:vocly/app/modules/home/view/home_page.dart';
 import 'package:vocly/app/modules/home/view/search_page.dart';
 
 void main() {
+  testWidgets('search icon opens the search page', (tester) async {
+    final words = MockWordRepository();
+    final books = MockBookRepository();
+    when(() => words.watchWordsCount()).thenAnswer((_) => Stream.value(0));
+    when(() => books.watchBooksCount()).thenAnswer((_) => Stream.value(0));
+    when(
+      () => words.searchWords(
+        query: any(named: 'query'),
+        limit: any(named: 'limit'),
+        offset: any(named: 'offset'),
+      ),
+    ).thenAnswer((_) async => []);
+    Get.put<WordRepository>(words);
+    Get.put(
+      HomeController(MockLuncherService(), MockPlatformService(), words, books),
+    );
+    addTearDown(Get.reset);
+
+    await tester.pumpWidget(
+      GetMaterialApp(
+        getPages: VoclyRouter.routes,
+        home: const Scaffold(body: SingleChildScrollView(child: HomePage())),
+      ),
+    );
+    await tester.tap(find.byIcon(Icons.search));
+    await tester.pumpAndSettle();
+    expect(find.byType(SearchPage), findsOneWidget);
+  });
+
   test('search controller queries and exposes matching words', () async {
     final repository = MockWordRepository();
     final word = _word();
