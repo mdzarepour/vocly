@@ -1,60 +1,72 @@
 import 'package:flutter/material.dart';
 import 'package:vocly/app/core/enum/enums.dart';
 import 'package:get/get.dart';
+import 'package:vocly/app/modules/practice/controller/practice_controller.dart';
 import 'package:vocly/app/shared/constant/vocly_color.dart';
+import 'package:vocly/app/shared/widget/empty_state.dart';
+import 'package:vocly/app/shared/widget/vocly_loading.dart';
 import 'package:vocly/app/shared/widget/vocly_card.dart';
 import 'package:vocly/app/shared/theme/vocly_typography.dart';
 
-class PracticePage extends StatelessWidget {
+class PracticePage extends GetView<PracticeController> {
   const PracticePage({super.key});
-
-  static const _books = [
-    (
-      name: 'Everyday English',
-      type: BookType.general,
-      level: BookLevel.easy,
-      color: 10,
-      progress: 0.65,
-    ),
-    (
-      name: 'Short Stories',
-      type: BookType.story,
-      level: BookLevel.medium,
-      color: 6,
-      progress: 0.30,
-    ),
-  ];
 
   @override
   Widget build(BuildContext context) {
-    return CustomScrollView(
-      slivers: [
-        const SliverToBoxAdapter(child: SizedBox(height: 20)),
-        const SliverToBoxAdapter(
-          child: Text(
-            'Select book to practice',
-            style: VoclyTypography.titleLarge,
-          ),
-        ),
-        const SliverToBoxAdapter(child: SizedBox(height: 15)),
-        SliverList.builder(
-          itemCount: _books.length,
-          itemBuilder: (context, index) {
-            final book = _books[index];
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: _BookWidget(
-                name: book.name,
-                type: book.type,
-                level: book.level,
-                color: book.color,
-                progress: book.progress,
-              ),
-            );
-          },
-        ),
-      ],
+    return NotificationListener<ScrollNotification>(
+      onNotification: (notification) {
+        if (controller.paginator.onScroll(notification)) {
+          controller.fetchBooks();
+        }
+        return false;
+      },
+      child: const _Body(),
     );
+  }
+}
+
+class _Body extends GetView<PracticeController> {
+  const _Body();
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final books = controller.books;
+      if (controller.isLoading == LoadingStatus.init && books.isEmpty) {
+        return const VoclyLoading();
+      }
+      return CustomScrollView(
+        slivers: [
+          const SliverToBoxAdapter(child: SizedBox(height: 20)),
+          const SliverToBoxAdapter(
+            child: Text('Practice books', style: VoclyTypography.titleMedium),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 15)),
+          if (books.isEmpty)
+            const SliverFillRemaining(hasScrollBody: false, child: EmptyState())
+          else
+            SliverList.builder(
+              itemCount: books.length,
+              itemBuilder: (context, index) {
+                final item = books[index];
+                final book = item.book;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: _BookWidget(
+                    name: book.name,
+                    type: book.type,
+                    level: book.level,
+                    wordCount: item.wordCount,
+                    progress: item.wordCount == 0
+                        ? 0
+                        : item.learnedCount / item.wordCount,
+                  ),
+                );
+              },
+            ),
+        ],
+      );
+    });
   }
 }
 
@@ -62,15 +74,14 @@ class _BookWidget extends StatelessWidget {
   final String name;
   final BookType type;
   final BookLevel level;
-  final int color;
+  final int wordCount;
   final double progress;
 
   const _BookWidget({
-    super.key,
     required this.name,
     required this.type,
     required this.level,
-    required this.color,
+    required this.wordCount,
     required this.progress,
   });
 
@@ -87,7 +98,7 @@ class _BookWidget extends StatelessWidget {
               children: [
                 Text(name, style: VoclyTypography.titleMedium),
                 const SizedBox(width: 10),
-                const Text(style: VoclyTypography.bodySmall, "( 504 words )"),
+                Text('( $wordCount words )', style: VoclyTypography.bodySmall),
               ],
             ),
             const SizedBox(height: 20),
@@ -114,7 +125,10 @@ class _BookWidget extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(style: VoclyTypography.bodySmall, "${progress * 100}"),
+                Text(
+                  '${(progress * 100).round()}%',
+                  style: VoclyTypography.bodySmall,
+                ),
               ],
             ),
           ],
@@ -127,7 +141,7 @@ class _BookWidget extends StatelessWidget {
 class _TagWidget extends StatelessWidget {
   final String label;
 
-  const _TagWidget({super.key, required this.label});
+  const _TagWidget({required this.label});
 
   @override
   Widget build(BuildContext context) {

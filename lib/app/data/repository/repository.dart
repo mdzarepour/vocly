@@ -19,6 +19,7 @@ abstract class BookRepository {
   Stream<int> watchBooksCount();
   Stream<void> watchBooks();
   Future<List<Book>> getBooksPage({required int offset, required int limit});
+  Future<({int total, int learned})> getBookProgress({required int bookId});
   Future<void> deleteBooks({required List<int> ids});
   Future<List<Word>> getBookWordsPage({
     required int bookId,
@@ -334,6 +335,17 @@ class Repository implements WordRepository, BookRepository {
   }) async {
     try {
       return await _bookProvider.getPagedBooks(offset: offset, limit: limit);
+    } on IsarError catch (error) {
+      throw AppError(errorMessage: error.message, cause: error);
+    }
+  }
+
+  @override
+  Future<({int total, int learned})> getBookProgress({
+    required int bookId,
+  }) async {
+    try {
+      return await _bookProvider.getBookProgress(bookId: bookId);
     } on IsarError catch (error) {
       throw AppError(errorMessage: error.message, cause: error);
     }

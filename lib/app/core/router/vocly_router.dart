@@ -22,7 +22,6 @@ class VoclyRouter {
       page: () => const ShellPage(),
       binding: InitialBinding(),
     ),
-
     GetPage(
       showCupertinoParallax: false,
       name: Pages.homePage,

@@ -8,6 +8,7 @@ import 'package:vocly/app/data/provider/book_provider.dart';
 import 'package:vocly/app/data/provider/word_provider.dart';
 import 'package:vocly/app/data/repository/repository.dart';
 import 'package:vocly/app/modules/home/controller/home_controller.dart';
+import 'package:vocly/app/modules/practice/controller/practice_controller.dart';
 import 'package:vocly/app/shared/shell/shell_controller.dart';
 
 class InitialBinding extends Bindings {
@@ -32,6 +33,12 @@ class InitialBinding extends Bindings {
         Get.find<PlatformService>(),
         Get.find<WordRepository>(),
         Get.find<BookRepository>(),
+      ),
+    );
+    Get.lazyPut(
+      () => PracticeController(
+        Get.find<BookRepository>(),
+        Get.find<WordRepository>(),
       ),
     );
   }

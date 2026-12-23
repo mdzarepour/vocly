@@ -75,4 +75,15 @@ class BookProvider {
     await book.words.load();
     return await book.words.filter().offset(offset).limit(limit).findAll();
   }
+
+  Future<({int total, int learned})> getBookProgress({
+    required int bookId,
+  }) async {
+    final book = await isar.books.get(bookId);
+    if (book == null) return (total: 0, learned: 0);
+
+    final total = await book.words.filter().count();
+    final learned = await book.words.filter().isLearnedEqualTo(true).count();
+    return (total: total, learned: learned);
+  }
 }
