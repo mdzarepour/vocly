@@ -109,10 +109,19 @@ class _DrawerMenu extends GetView<ShellController> {
               const SizedBox(height: 10),
               Obx(
                 () => _DrawerItem(
+                  title: 'Clear storage',
+                  icon: Icons.delete_outline,
+                  selected: controller.selectedDrawerIndex == 2,
+                  onTap: () => controller.selectDrawerItem(index: 2),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Obx(
+                () => _DrawerItem(
                   title: 'Contact support',
                   icon: Icons.headphones_outlined,
-                  selected: controller.selectedDrawerIndex == 1,
-                  onTap: () => controller.selectDrawerItem(index: 1),
+                  selected: controller.selectedDrawerIndex == 3,
+                  onTap: () => controller.selectDrawerItem(index: 3),
                 ),
               ),
               const SizedBox(height: 10),
@@ -120,8 +129,8 @@ class _DrawerMenu extends GetView<ShellController> {
                 () => _DrawerItem(
                   title: 'See on github',
                   icon: Icons.source_outlined,
-                  selected: controller.selectedDrawerIndex == 2,
-                  onTap: () => controller.selectDrawerItem(index: 2),
+                  selected: controller.selectedDrawerIndex == 4,
+                  onTap: () => controller.selectDrawerItem(index: 4),
                 ),
               ),
             ],
@@ -147,26 +156,23 @@ class _DrawerItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? UiColor.blueHighLightColor : UiColor.thirdColor;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(15),
-        onTap: onTap,
-        child: VoclyCard(
-          height: 55,
-          borderColor: selected ? UiColor.blueHighLightColor : null,
-          child: Row(
-            children: [
-              Icon(icon, color: color),
-              const SizedBox(width: 15),
-              Text(
-                title,
-                style: VoclyTypography.titleMedium.copyWith(color: color),
+    return InkWell(
+      borderRadius: BorderRadius.circular(15),
+      onTap: onTap,
+      child: VoclyCard(
+        height: 55,
+        borderColor: selected ? UiColor.errorColor : null,
+        child: Row(
+          children: [
+            Icon(icon, color: UiColor.thirdColor),
+            const SizedBox(width: 15),
+            Text(
+              title,
+              style: VoclyTypography.titleMedium.copyWith(
+                color: UiColor.thirdColor,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
