@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/state_manager.dart';
 import 'package:vocly/app/modules/exam/exam_page.dart';
 import 'package:vocly/app/modules/home/view/home_page.dart';
-import 'package:vocly/app/modules/practice/practice_page.dart';
+import 'package:vocly/app/modules/practice/view/practice_page.dart';
 import 'package:vocly/app/shared/constant/vocly_color.dart';
 import 'package:vocly/app/shared/shell/shell_controller.dart';
 import 'package:vocly/app/shared/theme/vocly_typography.dart';
